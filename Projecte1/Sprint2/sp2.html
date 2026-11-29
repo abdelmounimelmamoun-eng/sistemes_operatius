@@ -230,5 +230,62 @@
 
   </div>
 
+  <!-- SECCIÓ 3: CÒPIES DE SEGURETAT I AUTOMATITZACIÓ DE TASQUES -->
+  <div class="doc-container">
+    <h1>Còpies de Seguretat i Automatització de Tasques</h1>
+    <p>En aquesta pràctica d'estil escape room configurem un segon disc virtual d'1 GB dividit en dues particions, <code>copies</code> i <code>caixes</code>, per posar a prova diferents estratègies de còpia i restauració amb <code>cp</code>, <code>rsync</code>, <code>dd</code> i <code>Déjà Dup</code>, així com l'automatització de tasques mitjançant <code>cron</code> i <code>anacron</code>.</p>
+
+    <h2>// NIVELL 0: Preparació del disc de còpies i muntatge automàtic</h2>
+    <p>Afegim un nou disc virtual d'1 GB a VirtualBox, que el sistema reconeix com a <code>/dev/sdb</code>, i hi creem dues particions primàries amb <code>fdisk</code>: una de 800 MB formatada en <code>ext4</code> amb l'etiqueta <code>copies</code> i muntada a <code>/mnt/copies</code> per UUID, i una segona amb la resta d'espai etiquetada com a <code>caixes</code> i muntada per etiqueta a <code>/mnt/caixes</code> dins d'<code>/etc/fstab</code>.</p>
+    <p>A continuació, creem els scripts <code>crea_sala.sh</code> i <code>desastre.sh</code> dins de <code>~/escape</code>, els atorguem permisos d'execució amb <code>chmod +x</code> i inicialitzem l'escenari verificant les particions muntades amb <code>lsblk -f /dev/sdb</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura1.png" alt="Captura 1 - Execució de crea_sala.sh i comprovació amb lsblk" />
+    </div>
+
+    <h2>// SALA 1: Còpia completa i restauració bàsica amb cp</h2>
+    <p>Realitzem una còpia íntegra de <code>~/sala</code> cap a <code>/mnt/copies/sala_cp</code> amb l'ordre <code>cp -a</code> per conservar permisos i marques de temps. Després de provocar el primer desastre amb <code>./desastre.sh 1</code>, comprovem que la carpeta <code>expedients</code> ha desaparegut de la sala, la restaurem des de la còpia i llegim <code>clau1.txt</code> obtenint la paraula <strong>UNA</strong>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura2.png" alt="Captura 2 - Restauració amb cp i obtenció de la clau 1" />
+    </div>
+
+    <h2>// SALA 2: Còpies incrementals i sincronització segura amb rsync</h2>
+    <p>Sincronitzem el contingut de la sala cap a <code>/mnt/copies/sala_rsync/</code> amb <code>rsync -av</code>. Després d'executar <code>./desastre.sh 2</code>, comprovem amb <code>rsync -av --delete --dry-run</code> que una sincronització directa amb esborrat eliminaria també la clau de la còpia de seguretat. Per tant, restaurem primer <code>clau2.txt</code> des de la còpia per obtenir la clau <strong>CÒPIA</strong> i configurem l'opció <code>--backup --backup-dir=/mnt/copies/esborrats</code> perquè els fitxers eliminats com <code>cita.txt</code> es conservin a part.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura3.png" alt="Captura 3 - Simulació dry-run, clau 2 i directori d'esborrats amb rsync" />
+    </div>
+
+    <h2>// SALA 3: Clonació i restauració sector a sector amb dd</h2>
+    <p>Desmuntem la partició de la caixa forta i en fem una imatge exacta sector a sector cap a <code>/mnt/copies/caixa.img</code> amb <code>sudo dd if=/dev/sdb2 of=/mnt/copies/caixa.img bs=1M status=progress</code>, verificant amb <code>sha256sum</code> que el hash de la imatge i el de la partició són idèntics. Quan el tercer desastre formata de nou la partició deixant només <code>lost+found</code>, restaurem la imatge en sentit invers i llegim la clau <strong>SENSE</strong>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura4.png" alt="Captura 4 - Verificació de hashes, formateig de la caixa i recuperació amb dd" />
+    </div>
+
+    <h2>// SALA 4: Còpies gràfiques completes i incrementals amb Déjà Dup</h2>
+    <p>Instal·lem i configurem l'eina gràfica <code>Déjà Dup</code> per fer còpies de seguretat de la carpeta <code>sala</code> dins de <code>/mnt/copies/dejadup</code>. Fem una primera còpia completa, afegim el fitxer <code>segona.txt</code> per generar una segona còpia incremental i, després d'executar <code>./desastre.sh 4</code>, restaurem el fitxer <code>clau4.txt</code> des de la interfície gràfica per llegir la clau <strong>PROVAR</strong>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura5.png" alt="Captura 5 - Còpies en Déjà Dup i recuperació de la clau 4" />
+    </div>
+
+    <h2>// SALA 5: Automatització periòdica amb cron</h2>
+    <p>Creem l'script <code>copia_nit.sh</code> amb l'ordre <code>/usr/bin/rsync</code> i una comprovació d'entorn sense terminal interactiu perquè escrigui la clau al registre <code>~/copies.log</code> només quan s'executi automàticament. El programem al <code>crontab -e</code> cada minut per validar-ne el funcionament, obtenim la clau <strong>NO</strong> al fitxer de registre i finalment deixem la tasca programada cada nit a les dues de la matinada amb <code>0 2 * * *</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura6.png" alt="Captura 6 - Registre copies.log amb la clau 5 i configuració final de crontab" />
+    </div>
+
+    <h2>// SALA 6: Tasques diàries garantides amb anacron</h2>
+    <p>Creem l'script <code>/etc/cron.daily/informe-sala</code> sense extensió perquè <code>run-parts</code> l'executi diàriament, reduïm el retard a 1 minut dins d'<code>/etc/anacrontab</code> i esborrem la marca temporal de <code>/var/spool/anacron/cron.daily</code>. En reiniciar el sistema, <code>anacron</code> detecta la tasca pendent, genera <code>/var/log/informe-sala.log</code> amb la clau <strong>SERVEIX</strong> i actualitza la data d'execució. Unint totes les claus obtenim la frase secreta final: <code>Una copia sense provar no serveix</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/copies_captura7.png" alt="Captura 7 - Informe generat per anacron, marca diària i frase secreta final" />
+    </div>
+
+  </div>
+
 </body>
 </html>
