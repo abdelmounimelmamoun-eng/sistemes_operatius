@@ -84,12 +84,30 @@
       border-radius: 6px;
       border: 1px solid var(--border, #3a344d);
     }
+    .qa-box {
+      background: rgba(24, 21, 36, 0.7);
+      border: 1px solid #2e2842;
+      border-radius: 6px;
+      padding: 18px 22px;
+      margin: 18px 0;
+    }
+    .qa-box h3 {
+      color: #00ffc3;
+      font-size: 1rem;
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+    .qa-box p {
+      margin: 0;
+      color: #d4d4d4;
+    }
   </style>
 </head>
 <body>
 
   <a href="../../index.html" class="back-btn">← Tornar a l'escriptori</a>
 
+  <!-- SECCIÓ 1: GESTIÓ DE PROCESSOS -->
   <div class="doc-container">
     <h1>Sprint 2 — Gestió de Processos i Monitorització del Sistema</h1>
     
@@ -164,6 +182,79 @@
     </div>
     <div class="img-container">
       <img src="../../img/Sprint 2 - Ubuntu/image_e259fc.png" alt="Pas 7 - Verificació final amb pstree" />
+    </div>
+  </div>
+
+  <!-- SECCIÓ 2: FORMATEIG I RECUPERACIÓ DE FITXERS -->
+  <div class="doc-container">
+    <h1>Formateig</h1>
+    <p>En aquesta pràctica comprovem la diferència entre el formateig d'alt nivell i el de baix nivell treballant sobre un disc virtual (<code>disc.img</code>), demostrant com es poden recuperar fitxers esborrats lògicament mitjançant <code>photorec</code> i com eliminar-los definitivament sobreescrivint la superfície amb zeros.</p>
+
+    <h2>// NIVELL 0 i 1: Preparació de l'entorn i creació del disc virtual</h2>
+    <p>Instal·lem el paquet <code>testdisk</code> (que inclou l'eina <code>photorec</code>) i creem el directori de treball <code>~/practica</code> amb tres fitxers de prova: una imatge (<code>foto.jpg</code>), un document (<code>apunts.pdf</code>) i un fitxer de text pla (<code>notes.txt</code>) amb la frase secreta. A continuació, generem un disc virtual buit de 200 MB ple de zeros mitjançant l'ordre <code>dd if=/dev/zero of=disc.img bs=1M count=200 status=progress</code>.</p>
+
+    <h2>// NIVELL 2: Formateig del disc, còpia de fitxers i empremta digital (SHA-256)</h2>
+    <p>Donem format d'alt nivell al disc virtual amb <code>mkfs.ext4 disc.img</code>, el muntem a <code>/mnt/prova</code> amb <code>sudo mount -o loop disc.img /mnt/prova</code> i hi copiem els tres fitxers. Abans de desmuntar-lo (<code>sudo umount /mnt/prova</code>), generem els hashes SHA-256 dels fitxers originals amb <code>sha256sum foto.jpg apunts.pdf notes.txt &gt; originals.sha</code> per disposar de la seva empremta digital.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/captura1.png" alt="Captura 1 - Hashes SHA-256 dels fitxers originals (originals.sha)" />
+    </div>
+
+    <h2>// NIVELL 3: Formateig d'alt nivell sense esborrat físic (-E nodiscard)</h2>
+    <p>Tornem a formatar el disc virtual executant <code>mkfs.ext4 -E nodiscard disc.img</code>. Aquesta opció fa que el sistema només reescrigui l'índex del sistema de fitxers (superblocs i inodes) sense buidar els blocs de dades. En tornar a muntar el disc i llistar-ne el contingut amb <code>ls -l /mnt/prova</code>, únicament apareix la carpeta <code>lost+found</code>: aparentment el disc és buit.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/captura2.png" alt="Captura 2 - Contingut de /mnt/prova després del formateig d'alt nivell (només lost+found)" />
+    </div>
+
+    <h2>// NIVELL 4: Recuperació de fitxers amb PhotoRec i cerca de cadenes (strings)</h2>
+    <p>Executem <code>photorec /d recup /cmd disc.img options, fileopt, everything, enable, search</code> per escanejar el disc bloc a bloc cercant les capçaleres pròpies de cada format. A la carpeta <code>recup.1</code> es recuperen la fotografia (<code>f0266240.jpg</code>) i el PDF (<code>f0262352.pdf</code>). Comprovem mitjançant <code>sha256sum</code> que els seus hashes coincideixen exactament amb els de <code>originals.sha</code>.</p>
+    <p>Com que els fitxers de text pla (<code>.txt</code>) no tenen capçalera identificable, utilitzem <code>strings -e S disc.img | grep pizza</code> per llegir les cadenes de text directament dels sectors del disc i localitzar la frase oculta de <code>notes.txt</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/captura3.png" alt="Captura 3 - Comparació dels hashes SHA-256 dels fitxers recuperats amb els originals" />
+    </div>
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/captura4.png" alt="Captura 4 - Localització de la frase secreta dins disc.img amb strings i grep" />
+    </div>
+
+    <h2>// NIVELL 5: Esborrat de baix nivell (sobreescriptura amb zeros) i neteja</h2>
+    <p>Realitzem un esborrat de baix nivell sobreescrivint tot el disc virtual amb zeros mitjançant <code>dd if=/dev/zero of=disc.img bs=1M count=200 conv=notrunc status=progress</code>. En tornar a passar <code>photorec</code> (<code>recup_zeros.1</code>) i executar <code>strings -e S disc.img | grep pizza</code>, comprovem que no es recupera cap fitxer propi ni queda rastre de la frase secreta. Finalment, esborrem els fitxers temporals de la pràctica amb <code>rm -rf</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/captura5.png" alt="Captura 5 - Verificació després de l'esborrat amb zeros: sense fitxers ni cadenes recuperables" />
+    </div>
+
+    <h2>// PREGUNTES DE LA PRÀCTICA</h2>
+
+    <div class="qa-box">
+      <h3>PREGUNTA 1 — Després del nivell 3, el disc semblava buit. On eren realment els vostres fitxers?</h3>
+      <p>Els fitxers seguien emmagatzemats físicament dins dels blocs de dades del disc virtual (<code>disc.img</code>). El formateig d'alt nivell (<code>mkfs.ext4 -E nodiscard</code>) únicament va eliminar i crear de nou l'índex del sistema de fitxers (superblocs i taula d'inodes), deixant els sectors com a "lliures" perquè el sistema operatiu no els vegés, però sense esborrar-ne el contingut real.</p>
+    </div>
+
+    <div class="qa-box">
+      <h3>PREGUNTA 2 — Per què els fitxers recuperats tenen noms diferents dels originals?</h3>
+      <p>Perquè els noms dels fitxers i l'estructura de directoris es guardaven a l'índex del sistema de fitxers, el qual es va destruir durant el formateig del nivell 3. Com que <code>photorec</code> llegeix el disc en brut cercant les capçaleres internes dels fitxers sense disposar de l'índex, els assigna automàticament un nom basat en el número de sector on els ha localitzat (per exemple, <code>f0266240.jpg</code>).</p>
+    </div>
+
+    <div class="qa-box">
+      <h3>PREGUNTA 3 — Com podeu demostrar que la foto recuperada és exactament la mateixa que l'original?</h3>
+      <p>Calculant i comparant el resum criptogràfic (hash SHA-256) d'ambdós fitxers amb l'ordre <code>sha256sum</code>. Tant la foto original (<code>foto.jpg</code>) com la recuperada (<code>f0266240.jpg</code>) generen exactament el mateix codi de 64 caràcters (<code>45f9cc0bb7bbd23526f385bf152911dd094722a8339ddaaab37200a4032e8cb1</code>), fet que demostra matemàticament que són idèntiques byte a byte.</p>
+    </div>
+
+    <div class="qa-box">
+      <h3>PREGUNTA 4 — Per què photorec ha trobat la foto i el PDF, però no notes.txt? Com l'heu trobat igualment?</h3>
+      <p><code>photorec</code> identifica els fitxers buscant una signatura o capçalera específica al seu inici (com <code>%PDF</code> en els PDF o els bytes d'inici d'un JPG). Els fitxers de text pla (<code>.txt</code>) només contenen caràcters sense cap capçalera binària pròpia, motiu pel qual no els detecta. L'hem trobat llegint directament totes les cadenes de text llegibles dins del disc en brut amb <code>strings -e S disc.img</code> i filtrant per la paraula clau amb <code>| grep pizza</code>.</p>
+    </div>
+
+    <div class="qa-box">
+      <h3>PREGUNTA 5 — Quin nivell de formateig heu fet al nivell 3 i quin al nivell 5? Feu servir el resum de la secció 1 per respondre.</h3>
+      <p>Al <strong>nivell 3</strong> hem fet un <strong>formateig d'alt nivell</strong> (més lògic), creant un sistema de fitxers <code>ext4</code> nou que només reescriu l'índex i la carpeta arrel buida, mantenint les dades intactes al disc. Al <strong>nivell 5</strong> hem fet un <strong>formateig (o esborrat) de baix nivell</strong> (més físic), sobreescrivint tota la superfície del disc amb zeros mitjançant <code>dd if=/dev/zero</code>, de manera que les dades queden destruïdes permanentment i són irrecuperables.</p>
+    </div>
+
+    <div class="qa-box">
+      <h3>PREGUNTA 6 — Voleu vendre un USB on teníeu fotos personals. Quin formateig faríeu abans de vendre'l i per què?</h3>
+      <p>Faria un <strong>esborrat de baix nivell</strong> (per exemple, omplint tot el dispositiu de zeros amb <code>dd if=/dev/zero</code> o amb <code>shred</code>). Si només fes un formateig ràpid d'alt nivell (FAT32, exFAT o NTFS), el comprador podria passar un programa com <code>photorec</code> i recuperar fàcilment totes les meves fotos personals, ja que només s'hauria esborrat l'índex del sistema de fitxers.</p>
     </div>
 
   </div>
