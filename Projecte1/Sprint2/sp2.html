@@ -84,23 +84,6 @@
       border-radius: 6px;
       border: 1px solid var(--border, #3a344d);
     }
-    .qa-box {
-      background: rgba(24, 21, 36, 0.7);
-      border: 1px solid #2e2842;
-      border-radius: 6px;
-      padding: 18px 22px;
-      margin: 18px 0;
-    }
-    .qa-box h3 {
-      color: #00ffc3;
-      font-size: 1rem;
-      margin-top: 0;
-      margin-bottom: 10px;
-    }
-    .qa-box p {
-      margin: 0;
-      color: #d4d4d4;
-    }
   </style>
 </head>
 <body>
@@ -227,35 +210,23 @@
 
     <h2>// PREGUNTES DE LA PRÀCTICA</h2>
 
-    <div class="qa-box">
-      <h3>PREGUNTA 1 — Després del nivell 3, el disc semblava buit. On eren realment els vostres fitxers?</h3>
-      <p>Els fitxers seguien emmagatzemats físicament dins dels blocs de dades del disc virtual (<code>disc.img</code>). El formateig d'alt nivell (<code>mkfs.ext4 -E nodiscard</code>) únicament va eliminar i crear de nou l'índex del sistema de fitxers (superblocs i taula d'inodes), deixant els sectors com a "lliures" perquè el sistema operatiu no els vegés, però sense esborrar-ne el contingut real.</p>
-    </div>
+    <p><strong>PREGUNTA 1. Després del nivell 3, el disc semblava buit. On eren realment els vostres fitxers?</strong><br>
+    Els fitxers seguien emmagatzemats físicament dins dels blocs de dades del disc virtual. El formateig d'alt nivell únicament va eliminar i tornar a crear l'índex del sistema de fitxers, marcant els sectors com a lliures perquè el sistema operatiu no els vegés, però sense esborrar-ne el contingut real.</p>
 
-    <div class="qa-box">
-      <h3>PREGUNTA 2 — Per què els fitxers recuperats tenen noms diferents dels originals?</h3>
-      <p>Perquè els noms dels fitxers i l'estructura de directoris es guardaven a l'índex del sistema de fitxers, el qual es va destruir durant el formateig del nivell 3. Com que <code>photorec</code> llegeix el disc en brut cercant les capçaleres internes dels fitxers sense disposar de l'índex, els assigna automàticament un nom basat en el número de sector on els ha localitzat (per exemple, <code>f0266240.jpg</code>).</p>
-    </div>
+    <p><strong>PREGUNTA 2. Per què els fitxers recuperats tenen noms diferents dels originals?</strong><br>
+    Perquè els noms originals dels fitxers i l'estructura de directoris es guardaven dins l'índex del sistema de fitxers, el qual es va destruir en formatar al nivell 3. Com que PhotoRec llegeix el disc en brut cercant les capçaleres internes dels fitxers sense tenir l'índex, els assigna un nom nou basat en el número de sector on els ha trobat.</p>
 
-    <div class="qa-box">
-      <h3>PREGUNTA 3 — Com podeu demostrar que la foto recuperada és exactament la mateixa que l'original?</h3>
-      <p>Calculant i comparant el resum criptogràfic (hash SHA-256) d'ambdós fitxers amb l'ordre <code>sha256sum</code>. Tant la foto original (<code>foto.jpg</code>) com la recuperada (<code>f0266240.jpg</code>) generen exactament el mateix codi de 64 caràcters (<code>45f9cc0bb7bbd23526f385bf152911dd094722a8339ddaaab37200a4032e8cb1</code>), fet que demostra matemàticament que són idèntiques byte a byte.</p>
-    </div>
+    <p><strong>PREGUNTA 3. Com podeu demostrar que la foto recuperada és exactament la mateixa que l'original?</strong><br>
+    Calculant i comparant el hash SHA-256 dels dos fitxers amb l'ordre sha256sum. Tots dos generen exactament el mateix codi de 64 caràcters, fet que demostra matemàticament que el contingut és idèntic byte a byte.</p>
 
-    <div class="qa-box">
-      <h3>PREGUNTA 4 — Per què photorec ha trobat la foto i el PDF, però no notes.txt? Com l'heu trobat igualment?</h3>
-      <p><code>photorec</code> identifica els fitxers buscant una signatura o capçalera específica al seu inici (com <code>%PDF</code> en els PDF o els bytes d'inici d'un JPG). Els fitxers de text pla (<code>.txt</code>) només contenen caràcters sense cap capçalera binària pròpia, motiu pel qual no els detecta. L'hem trobat llegint directament totes les cadenes de text llegibles dins del disc en brut amb <code>strings -e S disc.img</code> i filtrant per la paraula clau amb <code>| grep pizza</code>.</p>
-    </div>
+    <p><strong>PREGUNTA 4. Per què photorec ha trobat la foto i el PDF, però no notes.txt? Com l'heu trobat igualment?</strong><br>
+    PhotoRec reconeix els fitxers buscant una capçalera específica a l'inici de cada format, com passa amb les imatges JPG o els documents PDF. Els fitxers de text pla no tenen cap capçalera binària pròpia i per això no els detecta. L'hem trobat extraient totes les cadenes de text llegibles del disc en brut amb strings i filtrant per la paraula clau amb grep.</p>
 
-    <div class="qa-box">
-      <h3>PREGUNTA 5 — Quin nivell de formateig heu fet al nivell 3 i quin al nivell 5? Feu servir el resum de la secció 1 per respondre.</h3>
-      <p>Al <strong>nivell 3</strong> hem fet un <strong>formateig d'alt nivell</strong> (més lògic), creant un sistema de fitxers <code>ext4</code> nou que només reescriu l'índex i la carpeta arrel buida, mantenint les dades intactes al disc. Al <strong>nivell 5</strong> hem fet un <strong>formateig (o esborrat) de baix nivell</strong> (més físic), sobreescrivint tota la superfície del disc amb zeros mitjançant <code>dd if=/dev/zero</code>, de manera que les dades queden destruïdes permanentment i són irrecuperables.</p>
-    </div>
+    <p><strong>PREGUNTA 5. Quin nivell de formateig heu fet al nivell 3 i quin al nivell 5? Feu servir el resum de la secció 1 per respondre.</strong><br>
+    Al nivell 3 hem fet un formateig d'alt nivell (més lògic), que només crea un sistema de fitxers nou amb l'índex i la carpeta arrel buida, deixant les dades intactes al disc. Al nivell 5 hem fet un formateig de baix nivell (més físic), sobreescrivint tota la superfície del disc amb zeros perquè les dades quedin esborrades definitivament i no es puguin recuperar.</p>
 
-    <div class="qa-box">
-      <h3>PREGUNTA 6 — Voleu vendre un USB on teníeu fotos personals. Quin formateig faríeu abans de vendre'l i per què?</h3>
-      <p>Faria un <strong>esborrat de baix nivell</strong> (per exemple, omplint tot el dispositiu de zeros amb <code>dd if=/dev/zero</code> o amb <code>shred</code>). Si només fes un formateig ràpid d'alt nivell (FAT32, exFAT o NTFS), el comprador podria passar un programa com <code>photorec</code> i recuperar fàcilment totes les meves fotos personals, ja que només s'hauria esborrat l'índex del sistema de fitxers.</p>
-    </div>
+    <p><strong>PREGUNTA 6. Voleu vendre un USB on teníeu fotos personals. Quin formateig faríeu abans de vendre'l i per què?</strong><br>
+    Faria un formateig o esborrat de baix nivell omplint tot l'USB de zeros. Si només fes un formateig ràpid d'alt nivell, únicament s'esborraria l'índex del sistema de fitxers i el comprador podria fer servir un programa de recuperació com PhotoRec per recuperar fàcilment totes les fotos personals.</p>
 
   </div>
 
