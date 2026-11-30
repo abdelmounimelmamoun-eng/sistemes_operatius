@@ -287,5 +287,75 @@
 
   </div>
 
+  <!-- SECCIÓ 4: SISTEMES DE FITXERS I PARTICIONS -->
+  <div class="doc-container">
+    <h1>Sistemes de fitxers i particions</h1>
+    <p>En aquesta pràctica preparem una partició NTFS optimitzada per a fitxers mèdics de gran mida a l'espai lliure del disc <code>/dev/sdb</code>, configurant clústers de 64 KiB, establint el muntatge definitiu a <code>/etc/fstab</code> i analitzant l'aprofitament real de l'espai segons la mida del bloc o clúster.</p>
+
+    <h2>// SECCIÓ 1: Qüestionari sobre sectors i blocs</h2>
+
+    <p><strong>PREGUNTA 1. Què és un sector? Qui en decideix la mida, el disc o nosaltres quan formatem?</strong><br>
+    Un sector és la unitat física mínima d'emmagatzematge en què es divideix la superfície d'un disc dur o unitat d'estat sòlid. La seva mida la decideix el fabricant del disc de fàbrica i no es pot canviar quan formatem, sent habitualment de 512 bytes o de 4096 bytes en els discos moderns.</p>
+
+    <p><strong>PREGUNTA 2. Quina mida de sector té el vostre disc /dev/sdb? Per què l'ordre mostra dos valors, un de lògic i un de físic?</strong><br>
+    En executar <code>lsblk -o NAME,SIZE,LOG-SEC,PHY-SEC /dev/sdb</code> comprovem que tant el sector lògic com el sector físic són de 512 bytes. L'ordre mostra dos valors perquè els discos moderns amb sectors físics grans de 4096 bytes solen emular sectors lògics de 512 bytes per mantenir la compatibilitat amb sistemes operatius i programes antics.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura1.png" alt="Captura 1 - Mida dels sectors lògics i físics de /dev/sdb amb lsblk" />
+    </div>
+
+    <p><strong>PREGUNTA 3. Què és un bloc, el que Windows anomena clúster? En què es diferencia d'un sector i quan se'n tria la mida?</strong><br>
+    Un bloc o clúster és la unitat lògica mínima que fa servir el sistema de fitxers per assignar espai als fitxers i està format per un o diversos sectors consecutius. Es diferencia del sector perquè el sector és una divisió física del maquinari, mentre que el bloc és una agrupació lògica del programari. La mida del bloc es tria en el moment de formatar la partició.</p>
+
+    <p><strong>PREGUNTA 4. Quina mida de bloc té la partició ext4 que vam fer a classe? Quants sectors caben en un bloc?</strong><br>
+    Comprovant-ho amb <code>stat -f /mnt/particio1</code> i <code>sudo tune2fs -l /dev/sdb1</code> veiem que la mida de bloc de la partició ext4 és de 2048 bytes. Com que cada sector fa 512 bytes, dins de cada bloc hi caben exactament 4 sectors.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura2.png" alt="Captura 2 - Comprovació de la mida de bloc a ext4 amb stat i tune2fs" />
+    </div>
+
+    <p><strong>PREGUNTA 5. Un fitxer de 3000 bytes, quants blocs ocupa a la vostra partició ext4 i quants bytes en queden buits? I en una partició amb clústers de 64 KiB? Quants sectors de 512 bytes té un clúster de 64 KiB?</strong><br>
+    A la partició ext4 amb blocs de 2048 bytes, un fitxer de 3000 bytes necessita 2 blocs, que sumen 4096 bytes en total, deixant 1096 bytes desaprofitats al segon bloc. En canvi, a la partició NTFS amb clústers de 64 KiB, que són 65.536 bytes, el fitxer ocupa 1 sol clúster i queden 62.536 bytes buits. Dins d'un clúster de 64 KiB hi caben exactament 128 sectors de 512 bytes.</p>
+
+    <h2>// NIVELL 0: Creació de la partició NTFS a l'espai lliure</h2>
+    <p>Inspeccionem la taula de particions de <code>/dev/sdb</code> amb <code>sudo fdisk -l /dev/sdb</code> i utilitzem <code>sudo fdisk /dev/sdb</code> per crear la segona partició primària <code>/dev/sdb2</code> ocupant la segona meitat lliure del disc. Canviem el tipus de partició al codi <code>7</code> corresponent a <code>HPFS/NTFS/exFAT</code> i desem els canvis amb <code>w</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura3.png" alt="Captura 3 - Taula de particions amb sdb1 i sdb2 mitjançant fdisk -l" />
+    </div>
+
+    <h2>// NIVELL 1: Formateig en NTFS amb clústers de 64 KiB</h2>
+    <p>Instal·lem el paquet <code>ntfs-3g</code> i formatem la nova partició executant <code>sudo mkfs.ntfs -f -c 65536 -L radiologia /dev/sdb2</code> per assignar clústers de 64 KiB i l'etiqueta <code>radiologia</code>. Finalment verifiquem amb <code>lsblk -f /dev/sdb</code> que el sistema de fitxers i l'UUID s'han generat correctament.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura4.png" alt="Captura 4 - Formateig mkfs.ntfs amb clústers de 64 KiB i comprovació amb lsblk" />
+    </div>
+
+    <h2>// NIVELL 2: Muntatge manual i verificació de la mida de clúster</h2>
+    <p>Creem el punt de muntatge <code>/var/particio2</code> i muntem la partició amb <code>sudo mount -t ntfs-3g -o uid=1000,gid=1000 /dev/sdb2 /var/particio2</code> perquè pertanyi al nostre usuari. Comprovem amb <code>stat -f /var/particio2</code> que la mida de bloc és de 65536 bytes i amb <code>df -hT</code> que es munta com a sistema de tipus <code>fuseblk</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura5.png" alt="Captura 5 - Muntatge manual i verificació dels 65536 bytes amb stat i df" />
+    </div>
+
+    <h2>// NIVELL 3: Configuració del muntatge definitiu a /etc/fstab</h2>
+    <p>Obtenim l'UUID de <code>/dev/sdb2</code> amb <code>sudo blkid</code>, fem una còpia de seguretat d'<code>/etc/fstab</code> i hi afegim la línia de muntatge automàtic amb les opcions <code>defaults,nofail,uid=1000,gid=1000</code>. Validem la sintaxi sense errors mitjançant <code>sudo findmnt --verify</code>, muntem amb <code>sudo mount -a</code> i revisem l'estat de les dues particions amb <code>grep particio /etc/fstab</code> i <code>df -hT</code>.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura6.png" alt="Captura 6 - Validació de fstab amb findmnt, grep i df -hT" />
+    </div>
+
+    <h2>// NIVELL 4: Reinici del sistema i prova d'ocupació real</h2>
+    <p>Reiniciem la màquina amb <code>sudo reboot</code> i confirmem amb <code>df -hT</code> que tant <code>/mnt/particio1</code> com <code>/var/particio2</code> s'han muntat soles. A continuació, generem un fitxer de prova de 3000 bytes exactes anomenat <code>informe.txt</code>, el copiem a totes dues particions i comparem l'espai real ocupat al disc amb <code>du -h</code>, observant que ocupa 4,0K a la partició ext4 i 64K a la partició NTFS.</p>
+
+    <div class="img-container">
+      <img src="../../img/Sprint 2 - Ubuntu/particions_captura7.png" alt="Captura 7 - Comprovació post-reinici i comparativa d'espai amb ls -l i du -h" />
+    </div>
+
+    <p><strong>PREGUNTA 6. Coincideix el que heu vist amb el que vau calcular a la pregunta 5? Si un clúster de 64 KiB fa perdre tant d'espai amb els fitxers petits, per què a radiologia els volen igualment?</strong><br>
+    Sí, coincideix exactament amb els càlculs fets: el fitxer de 3000 bytes ocupa 4 KiB a ext4, corresponents a dos blocs de 2 KiB, i 64 KiB a NTFS, corresponents a un clúster sencer. A radiologia els convé utilitzar clústers de 64 KiB perquè la gran majoria dels seus fitxers són imatges mèdiques molt pesades de desenes o centenars de megabytes; amb clústers grans es redueix la fragmentació, es necessita gestionar molta menys informació d'índex i la lectura i escriptura de fitxers grans és molt més ràpida, compensant de sobres el poc espai desaprofitat en informes petits.</p>
+
+  </div>
+
 </body>
 </html>
